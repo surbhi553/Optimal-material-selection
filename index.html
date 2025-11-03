@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Knowledge-Based Material Selection Framework</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Use Inter font -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9; /* Slate 100 */
+        }
+        .step-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .step-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .score-bar {
+            transition: width 0.5s ease-out;
+        }
+    </style>
+    <!-- Firebase SDK Imports for future database use (initial data is internal JSON) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        
+        if (Object.keys(firebaseConfig).length > 0) {
+            const app = initializeApp(firebaseConfig);
+            const db = getFirestore(app);
+            const auth = getAuth(app);
+            
+            // Auto-login logic using provided token or anonymously
+            const authSetup = async () => {
+                try {
+                    if (typeof __initial_auth_token !== 'undefined') {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    console.log("Firebase Authentication successful.");
+                } catch (error) {
+                    console.error("Firebase Auth Error:", error);
+                }
+            };
+            authSetup();
+        } else {
+            console.warn("Firebase configuration not found. Running application without database persistence.");
+        }
+    </script>
+</head>
+<body class="p-4 md:p-8">
+
+    <header class="text-center mb-10 p-6 bg-white rounded-xl shadow-lg">
+        <h1 class="text-4xl font-extrabold text-blue-800">Knowledge-Based Framework for Material Selection</h1>
+        <p class="mt-2 text-xl text-gray-600">Bridging Design Requirements with Material Science</p>
+    </header>
+
+    <main class="max-w-7xl mx-auto">
+        
+        <!-- Framework Steps Visual -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-12">
+            <div class="step-card bg-white p-6 rounded-xl shadow-md border-t-4 border-blue-500">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-2">1. Define Constraints</h2>
+                <p class="text-gray-500">Specify functional requirements, service environment, and target cost.</p>
+            </div>
+            <div class="step-card bg-white p-6 rounded-xl shadow-md border-t-4 border-blue-500">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-2">2. Screen Candidates</h2>
+                <p class="text-gray-500">Filter materials based on non-negotiable property limits.</p>
+            </div>
+            <div class="step-card bg-white p-6 rounded-xl shadow-md border-t-4 border-blue-500">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-2">3. Optimize & Rank</h2>
+                <p class="text-gray-500">Apply objective functions (e.g., maximize strength/weight ratio) and rank results.</p>
+            </div>
+        </div>
+
+        <!-- Material Selection Tool -->
+        <section id="tool-section" class="bg-white p-6 md:p-10 rounded-xl shadow-2xl">
+            <h2 class="text-3xl font-bold text-blue-700 mb-6">Optimal Material Selector (Simulation)</h2>
+            
+            <!-- Step 1: Input Constraints -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 border-b pb-6 mb-6">
+                <div>
+                    <label for="strength" class="block text-lg font-medium text-gray-700">Min. Yield Strength (MPa)</label>
+                    <input type="number" id="strength" value="300" min="50" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:border-blue-500 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label for="max_cost" class="block text-lg font-medium text-gray-700">Max. Relative Cost (1-10)</label>
+                    <input type="range" id="max_cost" min="1" max="10" value="5" oninput="this.nextElementSibling.value=this.value" class="mt-4 block w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                    <output class="text-sm font-semibold text-blue-600">5</output>
+                </div>
+                <div>
+                    <label for="environment" class="block text-lg font-medium text-gray-700">Service Environment</label>
+                    <select id="environment" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:border-blue-500 focus:ring-blue-500">
+                        <option value="mild">Mild (Indoor, Dry)</option>
+                        <option value="corrosive">Corrosive (Chemical/Salt)</option>
+                        <option value="high_temp">High Temp (>150°C)</option>
+                    </select>
+                </div>
+            </div>
+
+            <button onclick="runFramework()" class="w-full md:w-auto px-8 py-3 bg-green-600 text-white font-bold text-lg rounded-lg hover:bg-green-700 transition duration-150 shadow-md hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-green-500 focus:ring-opacity-50">
+                Run Optimal Selection
+            </button>
+            
+            <!-- Step 2 & 3: Results Display -->
+            <div id="results" class="mt-8">
+                <h3 class="text-2xl font-bold text-gray-800 mb-4">Selection Results</h3>
+                <div id="material-list" class="space-y-4">
+                    <p class="text-gray-500">Adjust the constraints and click "Run Optimal Selection" to begin the analysis.</p>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        // Internal Material Knowledge Base (Simulated Data)
+        const KNOWLEDGE_BASE = [
+            { id: 1, name: "AISI 4140 Steel", type: "Metal", strength: 700, cost: 6, density: 7.8, corrosion: "poor", max_temp: 500, description: "High strength alloy steel, excellent for structural components." },
+            { id: 2, name: "6061 Aluminum Alloy", type: "Metal", strength: 310, cost: 4, density: 2.7, corrosion: "good", max_temp: 200, description: "Lightweight, good corrosion resistance, common in aerospace and automotive." },
+            { id: 3, name: "Polypropylene (PP)", type: "Polymer", strength: 40, cost: 1, density: 0.9, corrosion: "excellent", max_temp: 100, description: "Low cost, chemically resistant, common for containers and plastics." },
+            { id: 4, name: "Carbon Fiber Composite", type: "Composite", strength: 1200, cost: 10, density: 1.5, corrosion: "excellent", max_temp: 350, description: "Extremely high strength-to-weight ratio, high cost." },
+            { id: 5, name: "Titanium Alloy (Ti-6Al-4V)", type: "Metal", strength: 900, cost: 9, density: 4.5, corrosion: "excellent", max_temp: 550, description: "Biocompatible, outstanding corrosion resistance, very high cost." },
+            { id: 6, name: "Brass (C360)", type: "Metal", strength: 250, cost: 3, density: 8.4, corrosion: "fair", max_temp: 150, description: "Easy to machine, good for decorative and low-stress parts." },
+            { id: 7, name: "High-Density Polyethylene (HDPE)", type: "Polymer", strength: 25, cost: 1, density: 0.95, corrosion: "excellent", max_temp: 80, description: "Very flexible, chemical resistance, outdoor applications." }
+        ];
+
+        /**
+         * Converts a numerical value to a descriptive grade.
+         * @param {number} value The numerical score (0 to 100).
+         * @returns {string} The descriptive grade.
+         */
+        function getGrade(value) {
+            if (value >= 85) return 'Optimal (A+)';
+            if (value >= 70) return 'Highly Suitable (B)';
+            if (value >= 50) return 'Suitable (C)';
+            return 'Suboptimal (D)';
+        }
+
+        /**
+         * Main function to execute the knowledge-based material selection framework.
+         */
+        function runFramework() {
+            const minStrength = parseFloat(document.getElementById('strength').value);
+            const maxCost = parseInt(document.getElementById('max_cost').value);
+            const environment = document.getElementById('environment').value;
+            const resultsContainer = document.getElementById('material-list');
+
+            if (isNaN(minStrength) || minStrength <= 0) {
+                resultsContainer.innerHTML = '<p class="text-red-500 font-semibold">Please enter a valid Minimum Yield Strength.</p>';
+                return;
+            }
+
+            // Step 1: Define Constraints (Done via input fields)
+
+            // Step 2: Screening (Hard Filtering based on constraints)
+            let screenedMaterials = KNOWLEDGE_BASE.filter(material => {
+                // Strength Constraint (Must meet minimum)
+                if (material.strength < minStrength) {
+                    return false;
+                }
+                // Cost Constraint (Must meet maximum)
+                if (material.cost > maxCost) {
+                    return false;
+                }
+                // Environment Constraint (Corrosion/Temperature)
+                if (environment === 'corrosive' && material.corrosion !== 'excellent') {
+                    return false;
+                }
+                if (environment === 'high_temp' && material.max_temp < 150) { // A simplified high-temp check
+                    return false;
+                }
+                return true;
+            });
+
+            // Step 3: Optimization and Ranking (Scoring based on objective functions)
+            // Objective: Maximize Strength-to-Weight Ratio (Strength/Density) while penalizing Cost.
+            
+            const rankedMaterials = screenedMaterials.map(material => {
+                // Primary Optimization Metric: Performance Index (Strength / Density)
+                const performanceIndex = material.strength / material.density;
+                
+                // Normalization (Scale 0-100) - Using max possible value for a rough scale
+                const maxTheoreticalPI = 1500; // Assuming a very high theoretical max PI
+                let score = (performanceIndex / maxTheoreticalPI) * 100;
+
+                // Secondary Factor: Cost Penalty (Higher cost leads to lower score)
+                // Use a logarithmic penalty for cost
+                const costPenalty = (material.cost * 5); // 5 points per cost unit
+
+                score = Math.max(0, score - costPenalty); // Ensure score is not negative
+                score = Math.min(100, score); // Cap score at 100
+
+                return {
+                    ...material,
+                    performanceIndex: performanceIndex.toFixed(1),
+                    finalScore: Math.round(score),
+                };
+            }).sort((a, b) => b.finalScore - a.finalScore); // Sort descending by final score
+
+            // Display Results
+            displayResults(rankedMaterials);
+        }
+
+        /**
+         * Renders the filtered and ranked material list to the DOM.
+         * @param {Array<Object>} materials The ranked list of material objects.
+         */
+        function displayResults(materials) {
+            const resultsContainer = document.getElementById('material-list');
+            resultsContainer.innerHTML = '';
+
+            if (materials.length === 0) {
+                resultsContainer.innerHTML = `
+                    <div class="p-6 bg-red-100 border-l-4 border-red-500 rounded-lg">
+                        <p class="text-xl font-bold text-red-800">No Material Found!</p>
+                        <p class="text-red-700">The current constraints are too restrictive. Try lowering the Minimum Strength or increasing the Maximum Cost tolerance.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            materials.forEach((material, index) => {
+                const isOptimal = index === 0;
+                const cardClass = isOptimal ? 'bg-blue-50 border-blue-600 shadow-xl' : 'bg-gray-50 border-gray-300 shadow-md';
+                const rankText = isOptimal ? '<span class="text-white bg-blue-600 px-3 py-1 rounded-full text-sm font-bold">OPTIMAL SELECTION</span>' : `Rank ${index + 1}`;
+                const grade = getGrade(material.finalScore);
+
+                resultsContainer.innerHTML += `
+                    <div class="p-6 rounded-xl border-l-8 ${cardClass} transition duration-300 hover:shadow-2xl">
+                        <div class="flex justify-between items-start mb-2">
+                            <h4 class="text-2xl font-extrabold ${isOptimal ? 'text-blue-800' : 'text-gray-700'}">${material.name}</h4>
+                            ${rankText}
+                        </div>
+                        
+                        <p class="text-sm text-gray-500 mb-4">${material.description}</p>
+
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 text-sm mb-4">
+                            <p><strong class="text-gray-600">Strength:</strong> ${material.strength} MPa</p>
+                            <p><strong class="text-gray-600">Density:</strong> ${material.density} g/cm³</p>
+                            <p><strong class="text-gray-600">Rel. Cost:</strong> ${material.cost}/10</p>
+                            <p><strong class="text-gray-600">Corrosion:</strong> ${material.corrosion}</p>
+                        </div>
+                        
+                        <!-- Optimization Score Bar -->
+                        <div class="mt-4">
+                            <div class="flex justify-between items-center text-xs font-semibold mb-1">
+                                <span class="text-gray-700">Performance Index (PI): ${material.performanceIndex}</span>
+                                <span class="text-green-600">${material.finalScore}% (${grade})</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                <div class="score-bar h-2.5 rounded-full ${material.finalScore >= 70 ? 'bg-green-500' : 'bg-yellow-500'}" style="width: ${material.finalScore}%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+    </script>
+</body>
+</html>
